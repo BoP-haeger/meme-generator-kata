@@ -2,27 +2,42 @@
 
 So setzen Mensch und Agent ein Ticket (Issue F1–F10) um. Der Prozess gilt für jedes Ticket.
 
-Tickets gelten als refined: Der Agent stellt keine fachlichen Rückfragen. Seine Annahmen schreibt er in die plan.md. Der Mensch greift an drei Gates ein: Er bestätigt den Plan, er bestätigt die Tests, und er wählt eine von mehreren parallel entstandenen Implementierungen.
+Tickets gelten als refined: Der Agent stellt keine fachlichen Rückfragen. Seine Annahmen schreibt er in die plan.md.
+
+Die Implementierung entsteht in **Runden**. In jeder Runde bauen mehrere Agenten parallel Varianten. Der Mensch probiert sie aus und entscheidet dann: Entweder er übernimmt eine Variante, oder er startet eine neue Runde. Für die neue Runde legt er fest, welche Varianten neu entstehen oder weiterentwickelt werden und nach welchen Kriterien. Die Runden enden, wenn eine gute Implementierung gefunden ist.
+
+Der Mensch greift an drei Gates ein:
+
+| Gate | Was der Mensch tut |
+| ---- | ------------------ |
+| Gate 1 | bestätigt den Plan |
+| Gate 2 | bestätigt die Tests |
+| Gate 3 | entscheidet nach jeder Runde |
 
 ```mermaid
 flowchart TD
-  A[Issue lesen] --> B["plan.md erstellen<br/>docs/plans/F&lt;n&gt;-&lt;slug&gt;.md"]
+  A[Issue lesen] --> B["plan.md erstellen oder anpassen<br/>docs/plans/F&lt;n&gt;-&lt;slug&gt;.md"]
   B --> G1{{"🛑 Gate 1: Mensch bestätigt plan.md"}}
   G1 -- Änderungen --> B
-  G1 -- ok --> C["Alle Tests aus der Testliste schreiben<br/>laufen rot, aus dem richtigen Grund"]
+  G1 -- ok --> C["Tests schreiben oder ergänzen<br/>neue Tests laufen rot, aus dem richtigen Grund"]
   C --> G2{{"🛑 Gate 2: Mensch bestätigt Tests"}}
   G2 -- Änderungen --> C
-  G2 -- "ok: Commit = gemeinsame Basis" --> P(("parallel"))
-  P --> VA["Variante A<br/>eigener Agent, Worktree, Branch"]
-  P --> VB["Variante B<br/>eigener Agent, Worktree, Branch"]
-  P --> VC["Variante C<br/>eigener Agent, Worktree, Branch"]
+  G2 -- "ok: Commit = Basis der Runde" --> R["Runde k festlegen (plan.md):<br/>welche Varianten, welche Vorgaben"]
+  R --> P(("parallel"))
+  P --> VA["Variante A<br/>Agent, Worktree, Branch"]
+  P --> VB["Variante B<br/>Agent, Worktree, Branch"]
+  P --> VN["Variante …<br/>Agent, Worktree, Branch"]
   VA --> V["Vergleich: Tests, Lint, Typen,<br/>Diff, Lesbarkeit, Bilder der Prüffälle"]
   VB --> V
-  VC --> V
-  V --> UI["UI-Vergleich: A :8001, B :8002, C :8003<br/>Mensch probiert im Browser aus"]
-  UI --> G3{{"🛑 Gate 3: Mensch wählt Variante"}}
-  G3 --> F["Merge, README, E2E und Video,<br/>Definition of Done"]
+  VN --> V
+  V --> UI["UI-Test: jede Variante auf eigenem Port<br/>Mensch probiert im Browser aus"]
+  UI --> G3{{"🛑 Gate 3: Mensch entscheidet"}}
+  G3 -- "gute Implementierung gefunden" --> F["Variante mergen, README, E2E und Video,<br/>Definition of Done"]
   F --> H[Push in den Fork, Zusammenfassung]
+  G3 -- "neue Runde" --> K{"Art der Befunde"}
+  K -- "Anforderung falsch verstanden" --> B
+  K -- "Fehler, den kein Test abdeckt" --> C
+  K -- "nur neue Kriterien oder Wünsche" --> R
 ```
 
 ## Phasen
@@ -33,50 +48,67 @@ flowchart TD
    - **Annahmen und Entscheidungen**, jeweils mit kurzer Begründung. Mehrdeutige Stellen entscheidet der Agent selbst.
    - **Schnittstelle**: Funktionen, Typen und Fehlercodes, gegen die die Tests laufen. Alle Varianten müssen sie einhalten.
    - **Testliste**: Verhalten → Testebene (Unit, API, E2E). Jedes Akzeptanzkriterium und jeder Prüffall ist mindestens einem Test zugeordnet.
-   - **Varianten**: welcher Ansatz für A, B und C vorgegeben ist. Die Varianten unterscheiden sich bewusst, sonst lohnt der Vergleich nicht.
+   - **Runden**: je Runde die Varianten mit ihren Vorgaben, das Ergebnis und die Entscheidung an Gate 3.
    - **Status** für den Wiedereinstieg und **Abweichungen vom Prozess**.
 3. **🛑 Gate 1:** Der Mensch bestätigt die plan.md oder fordert Änderungen an. Danach: Commit.
-4. **Tests schreiben:** alle Tests aus der Testliste, nur gegen die Schnittstelle. Sie laufen rot, und zwar aus dem richtigen Grund, nämlich weil Verhalten fehlt. Ein Tippfehler im Test zählt nicht. Der Agent zeigt eine Übersicht: Test → Akzeptanzkriterium.
-5. **🛑 Gate 2:** Der Mensch bestätigt die Tests. Danach: Commit. Dieser Commit ist die **gemeinsame Basis** aller Varianten.
-6. **Varianten parallel implementieren:**
-   - Jede Variante hat einen eigenen Agenten, einen eigenen Git-Worktree und einen Branch `feature/F<n>-<slug>-<a|b|c>`, abgezweigt von der Basis.
+4. **Tests schreiben:** alle Tests aus der Testliste, nur gegen die Schnittstelle. Neue Tests laufen rot, und zwar aus dem richtigen Grund, nämlich weil Verhalten fehlt. Ein Tippfehler im Test zählt nicht. Der Agent zeigt eine Übersicht: Test → Akzeptanzkriterium.
+5. **🛑 Gate 2:** Der Mensch bestätigt die Tests. Danach: Commit. Dieser Commit ist die **Basis der Runde**.
+6. **Runde festlegen:**
+   - In der ersten Runde schlägt der Agent die Varianten vor. Die Vorgaben unterscheiden sich bewusst, sonst lohnt der Vergleich nicht.
+   - Ab der zweiten Runde gilt, was der Mensch an Gate 3 entschieden hat:
+     - **alle Varianten neu**, zum Beispiel nach einer Planänderung, weil die alten auf einer falschen Vorgabe beruhen;
+     - **nur ausgewählte Varianten** weiterentwickeln oder neu bauen, mit neuen Kriterien;
+     - **neue Varianten** mit neuen Vorgaben.
+   - Die Runde steht vor dem Start in der plan.md.
+7. **Varianten parallel implementieren:**
+   - Jede Variante hat einen eigenen Agenten, einen eigenen Git-Worktree und einen Branch `feature/F<n>-<slug>-r<k>-<x>`, wobei `k` die Runde und `x` die Variante ist.
+   - Eine weiterentwickelte Variante zweigt von ihrem bisherigen Branch ab, eine neue von der Basis der Runde. Die Basis-Commits mit neuen Tests werden vorher in den Branch gemergt.
    - Jeder Worktree hat ein eigenes `.venv` (`uv sync`). Die E2E-Tests starten den Server auf einem freien Port, deshalb stören sich parallele Läufe nicht.
    - **Bestätigte Tests sind tabu.** Hält ein Agent einen Test für falsch, bricht er ab und meldet es. Der Fall geht zurück an Gate 2.
    - Jeder Agent arbeitet Schritt für Schritt bis grün und committet je Schritt. Am Ende sind `pytest`, `pytest e2e`, `ruff` und `pyright` grün.
-7. **Vergleich:** Der Agent stellt die Varianten in einer Tabelle nebeneinander:
+8. **Vergleich:** Der Orchestrator prüft die Ergebnisse der Agenten selbst nach und übernimmt nicht nur ihre Berichte: Tests unverändert, alle Checks grün. Dann stellt er die Varianten in einer Tabelle nebeneinander:
    - Tests, Lint und Typen
    - Größe des Diffs
-   - Lesbarkeit und Abweichungen vom Plan
+   - Ansatz, Lesbarkeit und Abweichungen vom Plan
    - die Bilder der Prüffälle nebeneinander
    - eine Empfehlung mit Begründung
-
-   **UI-Vergleich:** Der Agent startet jede Variante aus ihrem Worktree auf einem eigenen Port: A auf 8001, B auf 8002, C auf 8003. Der Mensch probiert sie im Browser nebeneinander aus, mit demselben Bild und demselben Text. Gestartet wird je Worktree so:
+9. **UI-Test:** Der Agent startet jede Variante aus ihrem Worktree auf einem eigenen Port: A auf 8001, B auf 8002 und so weiter. Der Mensch probiert sie im Browser nebeneinander aus, mit denselben Eingaben. Gestartet wird je Worktree so:
 
    ```powershell
    $env:MEME_PORT = "8001"; uv run python -m meme_generator
    ```
 
-   Die Server laufen, bis Gate 3 entschieden ist. Danach beendet der Agent sie.
-8. **🛑 Gate 3:** Der Mensch wählt eine Variante. Wahl und Grund stehen in der plan.md.
-9. **Abschluss:**
-   - Die gewählte Variante in den Ticket-Branch mergen.
-   - README aktualisieren, E2E-Tests und Video, Definition of Done prüfen.
-   - In den Fork pushen. Die anderen Varianten-Branches werden auf Wunsch mitgepusht, zur Dokumentation.
-   - Worktrees aufräumen.
+   Die Server laufen, bis Gate 3 entschieden ist.
+10. **🛑 Gate 3:** Der Mensch entscheidet, und Entscheidung und Grund stehen in der plan.md.
+    - **Gute Implementierung gefunden:** weiter mit Schritt 11. Kleine Wünsche wie ein anderer Wortlaut der Meldung werden dabei direkt umgesetzt, wenn die bestätigten Tests unverändert bleiben.
+    - **Neue Runde:** Die Art der Befunde bestimmt, wo die Runde einsteigt.
+
+      | Befund | Einstieg | Beispiel |
+      | ------ | -------- | -------- |
+      | Anforderung falsch verstanden | Schritt 2, Plan anpassen, dann Gate 1 | „Lange Wörter sollen doch umbrechen.“ |
+      | Fehler, den kein Test abdeckt | Schritt 4, zuerst ein Test, der den Fehler zeigt, dann Gate 2 | Text ragt bei sehr breiten Bildern über den Rand. |
+      | Nur neue Kriterien oder Wünsche | Schritt 6, Runde festlegen | „Eine Variante mit weniger Code“ |
+
+      In jedem Fall legt der Mensch fest, welche Varianten in die neue Runde gehen. Das können alle sein, eine Auswahl oder neue.
+11. **Abschluss:**
+    - Die gewählte Variante in den Ticket-Branch mergen.
+    - README aktualisieren, E2E-Tests und Video, Definition of Done prüfen.
+    - In den Fork pushen. Varianten-Branches nur auf Wunsch.
+    - Server stoppen, Worktrees aufräumen.
 
 ## Definition of Done
 
-- Jedes Akzeptanzkriterium und jeder Prüffall ist durch einen Test abgedeckt.
+- Jedes Akzeptanzkriterium und jeder Prüffall ist durch einen Test abgedeckt. Jeder Fehler, der beim UI-Test gefunden wurde, ebenfalls.
 - Grün sind: `uv run pytest`, `uv run pytest e2e`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run pyright`.
 - Die README beschreibt das neue Verhalten (Abschnitt „Was der Dienst kann“).
-- Die plan.md ist abgehakt, mit gewählter Variante und Status „fertig“.
+- Die plan.md ist abgehakt, mit allen Runden, der gewählten Variante und dem Status „fertig“.
 - Der Stand ist in den Fork gepusht.
 
 ## Commits
 
 - Nach Gate 1: `docs(F<n>): Plan`
 - Nach Gate 2: `test(F<n>): …`
-- In den Varianten: `feat(F<n>): …` oder `refactor(F<n>): …`
+- In den Varianten: `feat(F<n>-r<k>-<x>): …` oder `refactor(F<n>-r<k>-<x>): …`
 - Nach Gate 3: Merge der Variante, danach `docs(F<n>): README`
 
 ## Prozess reparieren
