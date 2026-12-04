@@ -9,6 +9,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, Response
 from PIL import Image, UnidentifiedImageError
 from starlette.formparsers import MultiPartParser
 
+from meme_generator.fitting import CaptionTooLong
 from meme_generator.limits import MULTIPART_SPOOL_BYTES
 from meme_generator.rendering import load_font, render_caption
 
@@ -47,7 +48,10 @@ def create_app() -> FastAPI:
     @app.post(
         "/memes",
         response_model=None,
-        responses={200: {"content": {"image/jpeg": {}}, "description": "The Meme"}},
+        responses={
+            200: {"content": {"image/jpeg": {}}, "description": "The Meme"},
+            422: {"description": "A text does not fit even at the smallest font size"},
+        },
     )
     def create_meme(
         image: Annotated[UploadFile, File(...)],
@@ -65,7 +69,15 @@ def create_app() -> FastAPI:
             return _error(415, "unsupported_image", "The image could not be read.")
         if source.format != "JPEG":
             return _error(415, "unsupported_image", "Only JPEG is supported so far.")
-        meme = render_caption(source.convert("RGB"), top, bottom)
+        try:
+            meme = render_caption(source.convert("RGB"), top, bottom)
+        except CaptionTooLong as error:
+            name = "Top text" if error.field == "top_text" else "Bottom text"
+            return _error(
+                422,
+                "caption_too_long",
+                f"{name} is too long to fit on the image, even at the smallest font size.",
+            )
         out = io.BytesIO()
         meme.save(out, format="JPEG", quality=90)
         return Response(out.getvalue(), media_type="image/jpeg")
