@@ -131,9 +131,28 @@ Nach Gate 3: README „Was der Dienst kann“ aktualisieren, Video aufnehmen, pu
   - T13 und T14 scheitern, weil die API 200 statt 422 liefert.
   - T12 und T15 sind schon grün: Heute läuft der Text über den Rand, aber es kommt ein Bild. Sie sichern den Prüffall gegen Rückschritte ab.
   - Gegenprobe mit einer Wegwerf-Referenzimplementierung in einer Kopie außerhalb des Repos: Alle 23 Unit-Tests und 5 E2E-Tests sind grün. Die Tests sind also erfüllbar.
-- [ ] Varianten A/B/C
-- [ ] Gate 3 (Auswahl)
-- [ ] Abschluss
+- [x] Varianten A/B/C: Alle drei sind fertig. Je Variante 23 Unit-Tests und 5 E2E-Tests grün, `ruff` und `pyright` ohne Befund, die Tests unverändert. Das hat der Orchestrator selbst nachgeprüft, nicht nur aus den Berichten der Agenten übernommen.
+
+  | | A: linear | B: binäre Suche | C: frei, minimal |
+  | --- | --- | --- | --- |
+  | Diff | +141 / −18 | +177 / −18 | +116 / −18 |
+  | TEXT_150 auf 400 × 400 | 17 px, 3 Zeilen | 17 px, 3 Zeilen | 17 px, 3 Zeilen |
+  | WORD_60 auf 800 × 600 | 26 px, 1 Zeile | 26 px, 1 Zeile | 26 px, 1 Zeile |
+  | Zeilenabstand | 4 px, die Konstante `LINE_SPACING` gilt für Messen und Zeichnen | `size // 10`, nicht im Plan | 4 px, Pillow-Standard, nicht ausdrücklich festgelegt |
+
+  Im UI-Vergleich (Ports 8001–8003) gab es keine sichtbaren Unterschiede.
+- [x] Gate 3: **Variante A** gewählt.
+  - **Gegen B:** Die binäre Suche bringt bei wenigen Dutzend Größen nichts und braucht mehr Code. Sie beruht auf einer nur gemessenen Monotonie, und der neue Zeilenabstand stand nicht im Plan.
+  - **Gegen C:** C rechnet gleich wie A. A legt aber mit `LINE_SPACING` ausdrücklich fest, dass Messen und Zeichnen denselben Zeilenabstand verwenden. Darauf beruhen T4 und T9.
+  - **Änderung nach der Wahl, auf Wunsch der Benutzerin:** Die Meldung bei 422 lautet jetzt „Top text is too long for this image. Please shorten it.“, entsprechend für Bottom text. Die Tests prüfen nur „Top text“ und bleiben unverändert.
+- [x] Klärung beim UI-Test: Das 60-Zeichen-Wort ergibt auf 400 × 400 wie geplant 422 (A8). Es ist bei 14 px 391 px breit, erlaubt sind 360 px. Das bleibt so.
+- [x] Abschluss:
+  - Variante A in `feature/F3-lange-captions` gemergt, README und AGENTS.md aktualisiert.
+  - Definition of Done grün: 23 Unit-Tests, 5 E2E-Tests, `ruff check`, `ruff format --check`, `pyright`.
+  - Videos in `videos/` aufgenommen. Sie sind nicht versioniert.
+  - Server gestoppt, Worktrees entfernt.
+  - Die Branches `-a`, `-b` und `-c` bleiben lokal erhalten.
+- [ ] Push in den Fork: offen, die Fork-URL fehlt noch.
 
 ## Abweichungen vom Prozess
 

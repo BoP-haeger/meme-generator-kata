@@ -50,7 +50,7 @@ def create_app() -> FastAPI:
         response_model=None,
         responses={
             200: {"content": {"image/jpeg": {}}, "description": "The Meme"},
-            422: {"description": "A text does not fit even at the smallest font size"},
+            422: {"description": "caption_too_long: a text does not fit, or invalid form data"},
         },
     )
     def create_meme(
@@ -74,9 +74,7 @@ def create_app() -> FastAPI:
         except CaptionTooLong as error:
             name = "Top text" if error.field == "top_text" else "Bottom text"
             return _error(
-                422,
-                "caption_too_long",
-                f"{name} is too long to fit on the image, even at the smallest font size.",
+                422, "caption_too_long", f"{name} is too long for this image. Please shorten it."
             )
         out = io.BytesIO()
         meme.save(out, format="JPEG", quality=90)

@@ -11,7 +11,7 @@ Tickets werden nach [`docs/process.md`](docs/process.md) umgesetzt: plan.md je T
 | `src/meme_generator/app.py` | FastAPI-App: `GET /` (Seite), `POST /memes`, `GET /health` |
 | `src/meme_generator/index.html` | Die Seite: eine Datei mit HTML, CSS und JavaScript, ohne Build-Schritt |
 | `src/meme_generator/rendering.py` | Zeichnet die Caption auf das Bild |
-| `src/meme_generator/fitting.py` | Schriftgröße und Randbreite |
+| `src/meme_generator/fitting.py` | Caption einpassen: Umbruch, Schriftgröße, Randbreite; `CaptionTooLong` |
 | `src/meme_generator/limits.py` | Grenzwerte; angewendet wird bisher nur `MULTIPART_SPOOL_BYTES` |
 | `src/meme_generator/logs.py` | Logger, bisher unbenutzt |
 | `assets/fonts/` | Font Anton und seine Lizenz |
