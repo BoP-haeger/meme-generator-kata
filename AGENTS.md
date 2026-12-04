@@ -2,7 +2,7 @@
 
 Web-App, die eine Caption (Top text, Bottom text) im Meme-Stil auf ein hochgeladenes Bild schreibt. Python 3.13, FastAPI, Pillow, verwaltet mit uv. Alle Befehle laufen in diesem Ordner. Offene Anforderungen F1–F10 stehen als [Issues](https://github.com/BoP-haeger/meme-generator-kata/issues) in `BoP-haeger/meme-generator-kata`, Issue-Nummer = F-Nummer. Lesen auch aus einem Fork: `gh issue view <n> -R BoP-haeger/meme-generator-kata`.
 
-Tickets werden nach [`docs/process.md`](docs/process.md) umgesetzt: plan.md je Ticket in `docs/plans/`, Gate 1 (Mensch bestätigt Plan), Gate 2 (Mensch bestätigt Tests), parallele Varianten in eigenen Worktrees, Gate 3 (Mensch wählt Variante).
+Tickets werden nach [`docs/process.md`](docs/process.md) umgesetzt: plan.md je Ticket in `docs/plans/`, Gate 1 (Mensch bestätigt Plan), Gate 2 (Mensch bestätigt Tests), dann Runden mit parallelen Varianten in eigenen Worktrees und UI-Test; an Gate 3 übernimmt der Mensch eine Variante oder startet eine neue Runde (alle, ausgewählte oder neue Varianten, neue Kriterien).
 
 ## Aufbau
 
