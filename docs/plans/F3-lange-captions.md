@@ -152,8 +152,8 @@ Nach Gate 3: README „Was der Dienst kann“ aktualisieren, Video aufnehmen, pu
   - Videos in `videos/` aufgenommen. Sie sind nicht versioniert.
   - Server gestoppt, Worktrees entfernt.
   - Die Branches `-a`, `-b` und `-c` bleiben lokal erhalten.
-- [ ] Push in den Fork: offen, die Fork-URL fehlt noch.
+- [x] Push in den Fork: `main` und `feature/F3-lange-captions` auf https://github.com/VictoriaSchuy/meme-generator-kata. Die Varianten-Branches bleiben lokal.
 
 ## Abweichungen vom Prozess
 
-- Der Fork ist noch nicht verbunden. Bis dahin arbeite ich mit einem lokalen Git-Repo, Remote und Push kommen vor dem Abschluss.
+- Bis zum Abschluss lief alles in einem lokalen Git-Repo. Der Fork wurde erst danach angelegt, und die lokalen Commits wurden vor dem Push auf seine Historie aufgesetzt, inhaltlich unverändert.
