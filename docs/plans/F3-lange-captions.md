@@ -28,24 +28,27 @@ Gemessen mit Anton: 60 × „A“ ist bei 14 px 420 px breit. Daraus folgt:
 `src/meme_generator/fitting.py`:
 
 ```python
-def initial_font_size(image_height: int) -> int: ...      # bestehend
-def min_font_size(image_height: int) -> int: ...          # max(14, h // 30)
-def stroke_width(font_size: int) -> int: ...              # bestehend
+def initial_font_size(image_height: int) -> int: ...  # bestehend
+def min_font_size(image_height: int) -> int: ...  # max(14, h // 30)
+def stroke_width(font_size: int) -> int: ...  # bestehend
+
 
 class CaptionTooLong(Exception):
     """Der Text passt auch bei der Untergrenze nicht."""
 
+
 @dataclass(frozen=True)
 class FittedCaption:
-    lines: tuple[str, ...]   # Großbuchstaben, ohne führende/folgende Leerzeichen
-    size: int                # Schriftgröße in px
+    lines: tuple[str, ...]  # Großbuchstaben, ohne führende/folgende Leerzeichen
+    size: int  # Schriftgröße in px
+
 
 def fit_caption(
     text: str,
     image_width: int,
     image_height: int,
     font_for_size: Callable[[int], ImageFont.FreeTypeFont],
-) -> FittedCaption: ...      # wirft CaptionTooLong
+) -> FittedCaption: ...  # wirft CaptionTooLong
 ```
 
 `src/meme_generator/rendering.py`:
@@ -122,8 +125,12 @@ Nach Gate 3: README „Was der Dienst kann“ aktualisieren, Video aufnehmen, pu
 ## Status
 
 - [x] Issue gelesen, Branch `feature/F3-lange-captions`
-- [ ] Gate 1 (plan.md): **offen**
-- [ ] Gate 2 (Tests)
+- [x] Gate 1 (plan.md): bestätigt
+- [x] Gate 2 (Tests): bestätigt. Die Tests sind geschrieben und laufen rot, aus dem richtigen Grund:
+  - `test_fitting.py` und `test_rendering.py` scheitern am Import, weil `CaptionTooLong`, `FittedCaption`, `fit_caption` und `min_font_size` fehlen.
+  - T13 und T14 scheitern, weil die API 200 statt 422 liefert.
+  - T12 und T15 sind schon grün: Heute läuft der Text über den Rand, aber es kommt ein Bild. Sie sichern den Prüffall gegen Rückschritte ab.
+  - Gegenprobe mit einer Wegwerf-Referenzimplementierung in einer Kopie außerhalb des Repos: Alle 23 Unit-Tests und 5 E2E-Tests sind grün. Die Tests sind also erfüllbar.
 - [ ] Varianten A/B/C
 - [ ] Gate 3 (Auswahl)
 - [ ] Abschluss

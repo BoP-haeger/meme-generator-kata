@@ -6,6 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
+from captions import TEXT_150, WORD_60
 from meme_generator.app import create_app
 
 
@@ -48,3 +49,33 @@ def docs_off_client(monkeypatch: pytest.MonkeyPatch) -> Iterator[httpx.Client]:
 def test_docs_can_be_disabled(docs_off_client: httpx.Client) -> None:
     assert docs_off_client.get("/docs").status_code == 404
     assert docs_off_client.get("/openapi.json").status_code == 404
+
+
+def square_jpeg_bytes(size: int = 400) -> bytes:
+    out = io.BytesIO()
+    Image.new("RGB", (size, size), "teal").save(out, format="JPEG")
+    return out.getvalue()
+
+
+def test_150_characters_on_400_square_return_a_meme(client: httpx.Client) -> None:
+    """T12, F3 Prüffall 1."""
+    response = client.post(
+        "/memes",
+        files={"image": ("a.jpg", square_jpeg_bytes())},
+        data={"top_text": TEXT_150},
+    )
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "image/jpeg"
+
+
+def test_caption_that_does_not_fit_is_422(client: httpx.Client) -> None:
+    """T13, F3 AK 4 and A9."""
+    response = client.post(
+        "/memes",
+        files={"image": ("a.jpg", square_jpeg_bytes())},
+        data={"top_text": WORD_60},
+    )
+    assert response.status_code == 422
+    body = response.json()
+    assert body["error"] == "caption_too_long"
+    assert "Top text" in body["message"]
