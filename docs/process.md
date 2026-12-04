@@ -6,39 +6,58 @@ Tickets gelten als refined: Der Agent stellt keine fachlichen Rückfragen. Seine
 
 Die Implementierung entsteht in **Runden**. In jeder Runde bauen mehrere Agenten parallel Varianten. Der Mensch probiert sie aus und entscheidet dann: Entweder er übernimmt eine Variante, oder er startet eine neue Runde. Für die neue Runde legt er fest, welche Varianten neu entstehen oder weiterentwickelt werden und nach welchen Kriterien. Die Runden enden, wenn eine gute Implementierung gefunden ist.
 
-Der Mensch greift an drei Gates ein:
+Der Mensch greift an vier Gates ein:
 
 | Gate | Was der Mensch tut |
 | ---- | ------------------ |
 | Gate 1 | bestätigt den Plan |
 | Gate 2 | bestätigt die Tests |
 | Gate 3 | entscheidet nach jeder Runde |
+| Gate 4 | prüft den Pull Request und gibt ihn frei |
+
+Die Arbeit teilen sich der Orchestrator und drei Subagents, siehe [Rollen](#rollen). Im Diagramm steht die Rolle in Klammern.
 
 ```mermaid
 flowchart TD
-  A[Issue lesen] --> B["plan.md erstellen oder anpassen<br/>docs/plans/F&lt;n&gt;-&lt;slug&gt;.md"]
+  A["Issue lesen<br/>(Orchestrator)"] --> B["plan.md erstellen oder anpassen<br/>docs/plans/F&lt;n&gt;-&lt;slug&gt;.md<br/>(Orchestrator)"]
   B --> G1{{"🛑 Gate 1: Mensch bestätigt plan.md"}}
   G1 -- Änderungen --> B
-  G1 -- ok --> C["Tests schreiben oder ergänzen<br/>neue Tests laufen rot, aus dem richtigen Grund"]
+  G1 -- ok --> C["Tests schreiben oder ergänzen,<br/>rot aus dem richtigen Grund, erfüllbar<br/>(test-writer)"]
   C --> G2{{"🛑 Gate 2: Mensch bestätigt Tests"}}
   G2 -- Änderungen --> C
-  G2 -- "ok: Commit = Basis der Runde" --> R["Runde k festlegen (plan.md):<br/>welche Varianten, welche Vorgaben"]
-  R --> P(("parallel"))
-  P --> VA["Variante A<br/>Agent, Worktree, Branch"]
-  P --> VB["Variante B<br/>Agent, Worktree, Branch"]
-  P --> VN["Variante …<br/>Agent, Worktree, Branch"]
-  VA --> V["Vergleich: Tests, Lint, Typen,<br/>Diff, Lesbarkeit, Bilder der Prüffälle"]
+  G2 -- "ok: Commit = Basis der Runde" --> R["Runde k festlegen (plan.md):<br/>welche Varianten, welche Vorgaben<br/>(Orchestrator)"]
+  R --> W["Worktrees und Branches anlegen<br/>(git-agent)"]
+  W --> P(("parallel"))
+  P --> VA["Variante A<br/>(implementer)"]
+  P --> VB["Variante B<br/>(implementer)"]
+  P --> VN["Variante …<br/>(implementer)"]
+  VA --> V["Ergebnisse nachprüfen, Vergleich:<br/>Tests, Lint, Typen, Diff, Lesbarkeit<br/>(Orchestrator)"]
   VB --> V
   VN --> V
   V --> UI["UI-Test: jede Variante auf eigenem Port<br/>Mensch probiert im Browser aus"]
   UI --> G3{{"🛑 Gate 3: Mensch entscheidet"}}
-  G3 -- "gute Implementierung gefunden" --> F["Variante mergen, README, E2E und Video,<br/>Definition of Done"]
-  F --> H[Push in den Fork, Zusammenfassung]
+  G3 -- "gute Implementierung gefunden" --> M["Variante in Ticket-Branch mergen,<br/>Worktrees aufräumen<br/>(git-agent)"]
+  M --> F["README, E2E und Video,<br/>Definition of Done<br/>(Orchestrator)"]
+  F --> PR["Push, Pull Request nach main<br/>(git-agent)"]
+  PR --> G4{{"🛑 Gate 4: Mensch prüft Pull Request"}}
+  G4 -- "freigegeben" --> H["Merge nach main<br/>(Mensch oder git-agent)"]
   G3 -- "neue Runde" --> K{"Art der Befunde"}
+  G4 -- "Änderungen nötig" --> K
   K -- "Anforderung falsch verstanden" --> B
   K -- "Fehler, den kein Test abdeckt" --> C
   K -- "nur neue Kriterien oder Wünsche" --> R
 ```
+
+## Rollen
+
+| Rolle | Art | Aufgaben | Darf nicht |
+| ----- | --- | -------- | ---------- |
+| **Orchestrator** | Hauptsitzung | Spricht mit dem Menschen und führt die Gates. Schreibt und pflegt die plan.md, legt Runden fest und beauftragt die Subagents. Prüft ihre Ergebnisse nach, erstellt Vergleich und UI-Test, schreibt README und Abschluss. Committet plan.md, bestätigte Tests und Docs auf dem Ticket-Branch. | selbst implementieren oder Tests schreiben |
+| **test-writer** | Subagent, [`.claude/agents/test-writer.md`](../.claude/agents/test-writer.md) | Schreibt die Tests aus der Testliste gegen die Schnittstelle und weist nach, dass sie rot sind, aus dem richtigen Grund. Prüft außerhalb des Repos mit einer Wegwerf-Referenz, dass sie erfüllbar sind. | `src/`, plan.md oder Docs ändern; committen |
+| **implementer** | Subagent, [`.claude/agents/implementer.md`](../.claude/agents/implementer.md), je Variante einer | Setzt eine Variante in seinem Worktree nach ihrer Vorgabe um, bis alles grün ist, und committet je Schritt auf seinem Branch. | Tests, plan.md oder Docs ändern; Branch wechseln; mergen, pushen, Pull Requests erstellen |
+| **git-agent** | Subagent, [`.claude/agents/git-agent.md`](../.claude/agents/git-agent.md) | Legt Worktrees und Branches an und räumt sie auf. Mergt die gewählte Variante, pusht in den Fork, erstellt den Pull Request nach `main`. Mergt den Pull Request nach Freigabe. | Code, Tests oder Docs ändern; inhaltliche Konflikte lösen; Force-Push; ohne Gate handeln |
+
+Subagents stellen dem Menschen keine Fragen. Sie melden an den Orchestrator, und der bringt offene Punkte an das passende Gate. Vom Menschen bestätigt gilt nur, was der Mensch selbst gesagt hat, niemals der Bericht eines Subagents.
 
 ## Phasen
 
@@ -56,8 +75,12 @@ flowchart TD
    - Jede Änderung am Vertragsteil ist ein eigener Commit nach dem Gate.
    - Das Protokoll bleibt knapp.
 3. **🛑 Gate 1:** Der Mensch bestätigt die plan.md oder fordert Änderungen an. Danach: Commit.
-4. **Tests schreiben:** alle Tests aus der Testliste, nur gegen die Schnittstelle. Neue Tests laufen rot, und zwar aus dem richtigen Grund, nämlich weil Verhalten fehlt. Ein Tippfehler im Test zählt nicht. Der Agent zeigt eine Übersicht: Test → Akzeptanzkriterium.
-5. **🛑 Gate 2:** Der Mensch bestätigt die Tests. Danach: Commit. Dieser Commit ist die **Basis der Runde**.
+4. **Tests schreiben (test-writer):**
+   - Alle Tests aus der Testliste, nur gegen die Schnittstelle.
+   - Neue Tests laufen rot, und zwar aus dem richtigen Grund, nämlich weil Verhalten fehlt. Ein Tippfehler im Test zählt nicht.
+   - Mit einer Wegwerf-Referenzimplementierung außerhalb des Repos ist nachgewiesen, dass die Tests erfüllbar sind.
+   - Der Orchestrator prüft das nach und legt dem Menschen eine Übersicht vor: Test → Akzeptanzkriterium.
+5. **🛑 Gate 2:** Der Mensch bestätigt die Tests. Danach committet der Orchestrator. Dieser Commit ist die **Basis der Runde**.
 6. **Runde festlegen:**
    - In der ersten Runde schlägt der Agent die Varianten vor. Die Vorgaben unterscheiden sich bewusst, sonst lohnt der Vergleich nicht.
    - Ab der zweiten Runde gilt, was der Mensch an Gate 3 entschieden hat:
@@ -65,9 +88,10 @@ flowchart TD
      - **nur ausgewählte Varianten** weiterentwickeln oder neu bauen, mit neuen Kriterien;
      - **neue Varianten** mit neuen Vorgaben.
    - Die Runde steht vor dem Start in der plan.md.
-7. **Varianten parallel implementieren:**
-   - Jede Variante hat einen eigenen Agenten, einen eigenen Git-Worktree und einen Branch `feature/F<n>-<slug>-r<k>-<x>`, wobei `k` die Runde und `x` die Variante ist.
+7. **Varianten parallel implementieren (git-agent, dann implementer):**
+   - Der git-agent legt je Variante einen Git-Worktree und einen Branch `feature/F<n>-<slug>-r<k>-<x>` an, wobei `k` die Runde und `x` die Variante ist.
    - Eine weiterentwickelte Variante zweigt von ihrem bisherigen Branch ab, eine neue von der Basis der Runde. Die Basis-Commits mit neuen Tests werden vorher in den Branch gemergt.
+   - Der Orchestrator startet je Variante einen implementer, mit Worktree, Branch und Vorgabe.
    - Jeder Worktree hat ein eigenes `.venv` (`uv sync`). Die E2E-Tests starten den Server auf einem freien Port, deshalb stören sich parallele Läufe nicht.
    - **Bestätigte Tests sind tabu.** Hält ein Agent einen Test für falsch, bricht er ab und meldet es. Der Fall geht zurück an Gate 2.
    - Jeder Agent arbeitet Schritt für Schritt bis grün und committet je Schritt. Am Ende sind `pytest`, `pytest e2e`, `ruff` und `pyright` grün.
@@ -77,7 +101,7 @@ flowchart TD
    - Ansatz, Lesbarkeit und Abweichungen vom Plan
    - die Bilder der Prüffälle nebeneinander
    - eine Empfehlung mit Begründung
-9. **UI-Test:** Der Agent startet jede Variante aus ihrem Worktree auf einem eigenen Port: A auf 8001, B auf 8002 und so weiter. Der Mensch probiert sie im Browser nebeneinander aus, mit denselben Eingaben. Gestartet wird je Worktree so:
+9. **UI-Test:** Der Orchestrator startet jede Variante aus ihrem Worktree auf einem eigenen Port: A auf 8001, B auf 8002 und so weiter. Der Mensch probiert sie im Browser nebeneinander aus, mit denselben Eingaben. Gestartet wird je Worktree so:
 
    ```powershell
    $env:MEME_PORT = "8001"; uv run python -m meme_generator
@@ -96,10 +120,13 @@ flowchart TD
 
       In jedem Fall legt der Mensch fest, welche Varianten in die neue Runde gehen. Das können alle sein, eine Auswahl oder neue.
 11. **Abschluss:**
-    - Die gewählte Variante in den Ticket-Branch mergen.
-    - README aktualisieren, E2E-Tests und Video, Definition of Done prüfen.
-    - In den Fork pushen. Varianten-Branches nur auf Wunsch.
-    - Server stoppen, Worktrees aufräumen.
+    - Der Orchestrator stoppt die Server.
+    - Der git-agent mergt die gewählte Variante in den Ticket-Branch und räumt die Worktrees auf.
+    - Der Orchestrator aktualisiert die README, nimmt E2E-Tests und Video auf und prüft die Definition of Done.
+    - Der git-agent pusht den Ticket-Branch in den Fork und erstellt einen Pull Request nach `main`, im Fork. Varianten-Branches pusht er nur auf Wunsch.
+12. **🛑 Gate 4:** Der Mensch prüft den Pull Request, also den Diff von Code, Tests und plan.md.
+    - **Freigegeben:** Der Mensch mergt selbst, oder der git-agent mergt im Auftrag und aktualisiert `main` lokal.
+    - **Änderungen nötig:** Die Befunde werden eingeordnet wie an Gate 3 und steigen am passenden Schritt ein. Der Pull Request bleibt offen und wird durch neue Commits aktualisiert.
 
 ## Definition of Done
 
@@ -107,7 +134,7 @@ flowchart TD
 - Grün sind: `uv run pytest`, `uv run pytest e2e`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run pyright`.
 - Die README beschreibt das neue Verhalten (Abschnitt „Was der Dienst kann“).
 - Die plan.md ist abgehakt, mit allen Runden, der gewählten Variante und dem Status „fertig“.
-- Der Stand ist in den Fork gepusht.
+- Der Stand ist in den Fork gepusht, und der Pull Request nach `main` ist an Gate 4 freigegeben und gemergt.
 
 ## Commits
 
