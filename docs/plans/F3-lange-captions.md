@@ -111,9 +111,9 @@ Basis: `test(F3): Tests für lange Captions (T1–T15)`.
 
 | Variante | Vorgabe | Branch | URL beim UI-Test |
 | -------- | ------- | ------ | ---------------- |
-| A | Die Schrift wird linear kleiner: von der Startgröße abwärts in 1-px-Schritten, bis der Block passt. Umbruch greedy, also so viele Wörter je Zeile wie passen. | `feature/F3-lange-captions-a` | <http://127.0.0.1:8001> |
-| B | Die Schriftgröße wird per binärer Suche zwischen Untergrenze und Startgröße bestimmt. Umbruch greedy | `feature/F3-lange-captions-b` | <http://127.0.0.1:8002> |
-| C | Freier Ansatz mit dem Ziel „möglichst wenig und möglichst lesbarer Code“ | `feature/F3-lange-captions-c` | <http://127.0.0.1:8003> |
+| A | Die Schrift wird linear kleiner: von der Startgröße abwärts in 1-px-Schritten, bis der Block passt. Umbruch greedy, also so viele Wörter je Zeile wie passen. | `feature/F3-lange-captions-r1-a` | <http://127.0.0.1:8001> |
+| B | Die Schriftgröße wird per binärer Suche zwischen Untergrenze und Startgröße bestimmt. Umbruch greedy | `feature/F3-lange-captions-r1-b` | <http://127.0.0.1:8002> |
+| C | Freier Ansatz mit dem Ziel „möglichst wenig und möglichst lesbarer Code“ | `feature/F3-lange-captions-r1-c` | <http://127.0.0.1:8003> |
 
 **Ergebnis:**
 - Alle drei Varianten sind fertig. Je Variante sind 23 Unit-Tests und 5 E2E-Tests grün, `ruff` und `pyright` ohne Befund, die Tests unverändert.
