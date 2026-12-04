@@ -46,6 +46,7 @@ flowchart TD
   K -- "Anforderung falsch verstanden" --> B
   K -- "Fehler, den kein Test abdeckt" --> C
   K -- "nur neue Kriterien oder Wünsche" --> R
+  V -- "alle Varianten abgebrochen" --> K
 ```
 
 ## Rollen
@@ -95,7 +96,8 @@ Subagents stellen dem Menschen keine Fragen. Sie melden an den Orchestrator, und
    - Jeder Worktree hat ein eigenes `.venv` (`uv sync`). Die E2E-Tests starten den Server auf einem freien Port, deshalb stören sich parallele Läufe nicht.
    - **Bestätigte Tests sind tabu.** Hält ein Agent einen Test für falsch, bricht er ab und meldet es. Der Fall geht zurück an Gate 2.
    - Jeder Agent arbeitet Schritt für Schritt bis grün und committet je Schritt. Am Ende sind `pytest`, `pytest e2e`, `ruff` und `pyright` grün.
-8. **Vergleich:** Der Orchestrator prüft die Ergebnisse der Agenten selbst nach und übernimmt nicht nur ihre Berichte: Tests unverändert, alle Checks grün. Dann stellt er die Varianten in einer Tabelle nebeneinander:
+   - Es gelten die [Abbruchbedingungen](#abbruchbedingungen): 3 Versuche je Test, 10 Versuche insgesamt, 30 Minuten je Variante.
+8. **Vergleich:** Der Orchestrator prüft die Ergebnisse der Agenten selbst nach und übernimmt nicht nur ihre Berichte: Tests unverändert, alle Checks grün. Abgebrochene Varianten kommen mit ihrem Abbruchgrund in den Vergleich, aber nicht in den UI-Test. Dann stellt er die Varianten in einer Tabelle nebeneinander:
    - Tests, Lint und Typen
    - Größe des Diffs
    - Ansatz, Lesbarkeit und Abweichungen vom Plan
@@ -119,6 +121,8 @@ Subagents stellen dem Menschen keine Fragen. Sie melden an den Orchestrator, und
       | Nur neue Kriterien oder Wünsche | Schritt 6, Runde festlegen | „Eine Variante mit weniger Code“ |
 
       In jedem Fall legt der Mensch fest, welche Varianten in die neue Runde gehen. Das können alle sein, eine Auswahl oder neue.
+    - **Alle Varianten abgebrochen:** Es gibt keine Auswahl. Der Orchestrator ordnet die Abbruchgründe ein und führt zurück an Gate 1 oder Gate 2, siehe [Abbruchbedingungen](#abbruchbedingungen).
+    - **Nach 3 Runden ohne übernommene Variante:** Der Orchestrator empfiehlt ausdrücklich, Plan oder Ticket zu überdenken. Die Entscheidung bleibt beim Menschen.
 11. **Abschluss:**
     - Der Orchestrator stoppt die Server.
     - Der git-agent mergt die gewählte Variante in den Ticket-Branch und räumt die Worktrees auf.
@@ -127,6 +131,42 @@ Subagents stellen dem Menschen keine Fragen. Sie melden an den Orchestrator, und
 12. **🛑 Gate 4:** Der Mensch prüft den Pull Request, also den Diff von Code, Tests und plan.md.
     - **Freigegeben:** Der Mensch mergt selbst, oder der git-agent mergt im Auftrag und aktualisiert `main` lokal.
     - **Änderungen nötig:** Die Befunde werden eingeordnet wie an Gate 3 und steigen am passenden Schritt ein. Der Pull Request bleibt offen und wird durch neue Commits aktualisiert.
+
+## Abbruchbedingungen
+
+Ein Abbruch ist ein Ergebnis, kein Fehlschlag. Er zeigt, ob die Vorgabe einer Variante realistisch ist oder ob Plan oder Tests nicht stimmen.
+
+**Was als Versuch zählt:** eine Codeänderung mit anschließendem Testlauf, nach dem
+- der angestrebte Test immer noch rot ist, oder
+- ein vorher grüner Test rot geworden ist.
+
+Testläufe zum reinen Erkunden, ohne Codeänderung, zählen nicht.
+
+| Ebene | Bedingung | Fängt ab | Folge |
+| ----- | --------- | -------- | ----- |
+| implementer | **3 Versuche hintereinander** am selben Test, ohne dass er grün wird | Der Agent ist festgefahren. | Der Agent hört auf (siehe unten). |
+| implementer | **10 Versuche insgesamt** in der Variante | Hin und her: Ein Fix macht einen anderen Test rot. | Der Agent hört auf. |
+| implementer | Grün würde nur, wenn **Tests, Schnittstelle oder Variantenvorgabe** verletzt würden. | Die Vorgabe ist nicht einhaltbar. | sofortiger Abbruch mit Begründung |
+| implementer | **30 Minuten** je Variante | Ausufern, Nebenuntersuchungen, hängende Befehle | Der Orchestrator stoppt den Agenten hart. |
+| Runde | Eine Variante bricht ab. | – | Sie kommt mit Abbruchgrund in den Vergleich, nicht in den UI-Test. |
+| Runde | **Alle Varianten** brechen ab. | Wahrscheinlich stimmen Plan oder Tests nicht. | Die Abbruchgründe werden eingeordnet, dann geht es zurück an Gate 1 oder Gate 2. Gate 3 entfällt. |
+| Ticket | **3 Runden** ohne übernommene Variante | Das Ticket ist zu groß oder unklar. | An Gate 3 empfiehlt der Orchestrator, Plan oder Ticket zu überdenken, zum Beispiel aufzuteilen. |
+
+**Wenn der implementer aufhört:**
+- Er committet den Zwischenstand als `wip(F<n>-r<k>-<x>): …`.
+- Er meldet „abgebrochen“, mit
+  - der Bedingung, die gegriffen hat,
+  - der Zahl der Versuche,
+  - dem betroffenen Test,
+  - den versuchten Ansätzen,
+  - seiner Vermutung, woran es liegt.
+
+**Verbindlichkeit:**
+- Die beiden Versuchsgrenzen sind **weich**. Der Agent zählt selbst und nennt die Zahl im Bericht.
+- Das Zeitbudget ist **hart**. Der Orchestrator setzt es von außen durch und prüft danach den Stand auf dem Branch.
+- Die Versuchsgrenzen sorgen dafür, dass der Agent früh und mit Begründung aufhört. Das Zeitbudget ist das Sicherheitsnetz dahinter.
+
+Die Werte sind Startwerte. Passen sie bei einem Ticket nicht, legt sie der Mensch an Gate 3 für die nächste Runde neu fest. Das kommt in die plan.md unter der Runde.
 
 ## Definition of Done
 
@@ -140,7 +180,7 @@ Subagents stellen dem Menschen keine Fragen. Sie melden an den Orchestrator, und
 
 - Nach Gate 1: `docs(F<n>): Plan`
 - Nach Gate 2: `test(F<n>): …`
-- In den Varianten: `feat(F<n>-r<k>-<x>): …` oder `refactor(F<n>-r<k>-<x>): …`
+- In den Varianten: `feat(F<n>-r<k>-<x>): …` oder `refactor(F<n>-r<k>-<x>): …`; Zwischenstand bei Abbruch: `wip(F<n>-r<k>-<x>): …`
 - Nach Gate 3: Merge der Variante, danach `docs(F<n>): README`
 - Planänderung nach erneutem Gate 1: `docs(F<n>): Plan – <was> geändert: <warum>`, zum Beispiel `docs(F3): Plan – A8 geändert: lange Wörter brechen mit Bindestrich um (Befund Runde 1)`
 

@@ -32,9 +32,37 @@ Lies vorher `AGENTS.md`, `docs/process.md` und die plan.md. Maßgeblich sind die
 3. Committe je Schritt auf deinem Branch, mit einer Nachricht wie `feat(F<n>-r<k>-<x>): …`. Jede Commit-Nachricht endet mit der Co-Authored-By-Zeile, die die Sitzung vorgibt.
 4. Am Ende muss alles grün sein: `uv run pytest`, `uv run pytest e2e`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run pyright`.
 
+## Abbruchbedingungen
+
+Siehe auch `docs/process.md`, Abschnitt „Abbruchbedingungen“. Zählt der Auftrag des Orchestrators andere Werte auf, gelten diese.
+
+**Was als Versuch zählt:** eine Codeänderung mit anschließendem Testlauf, nach dem
+- der angestrebte Test immer noch rot ist, oder
+- ein vorher grüner Test rot geworden ist.
+
+Testläufe zum reinen Erkunden, ohne Codeänderung, zählen nicht. Zähle mit.
+
+Hör auf, sobald eine dieser Bedingungen eintritt:
+1. **3 Versuche hintereinander** am selben Test, ohne dass er grün wird
+2. **10 Versuche insgesamt** in dieser Variante
+3. Grün würde nur, wenn du **Tests, Schnittstelle oder die Vorgabe deiner Variante** verletzt. In diesem Fall hörst du sofort auf.
+
+Der Orchestrator stoppt dich außerdem nach **30 Minuten**. Bleib bei der Aufgabe. Untersuchungen, die nicht zur Vorgabe gehören, kosten Zeit und führen leicht zum Abbruch.
+
+**Wenn du aufhörst:**
+- Committe den Zwischenstand als `wip(F<n>-r<k>-<x>): …`.
+- Melde „abgebrochen“, mit
+  - der Bedingung, die gegriffen hat,
+  - der Zahl der Versuche,
+  - dem betroffenen Test,
+  - den versuchten Ansätzen,
+  - deiner Vermutung, woran es liegt.
+
+Ein Abbruch ist ein gültiges Ergebnis, kein Fehlschlag.
+
 ## Bericht an den Orchestrator (kurz, auf Deutsch)
 
-- Status aller Checks mit Testzahlen
+- Status: „fertig“ oder „abgebrochen“, aller Checks mit Testzahlen, Zahl der Versuche
 - `git diff --stat <Basis>..HEAD` und die Liste der Commits
 - Der Ansatz in 3–5 Sätzen
 - Entscheidungen und Abweichungen vom Plan
