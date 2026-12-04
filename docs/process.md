@@ -19,7 +19,8 @@ flowchart TD
   VA --> V["Vergleich: Tests, Lint, Typen,<br/>Diff, Lesbarkeit, Bilder der Prüffälle"]
   VB --> V
   VC --> V
-  V --> G3{{"🛑 Gate 3: Mensch wählt Variante"}}
+  V --> UI["UI-Vergleich: A :8001, B :8002, C :8003<br/>Mensch probiert im Browser aus"]
+  UI --> G3{{"🛑 Gate 3: Mensch wählt Variante"}}
   G3 --> F["Merge, README, E2E und Video,<br/>Definition of Done"]
   F --> H[Push in den Fork, Zusammenfassung]
 ```
@@ -48,6 +49,14 @@ flowchart TD
    - Lesbarkeit und Abweichungen vom Plan
    - die Bilder der Prüffälle nebeneinander
    - eine Empfehlung mit Begründung
+
+   **UI-Vergleich:** Der Agent startet jede Variante aus ihrem Worktree auf einem eigenen Port: A auf 8001, B auf 8002, C auf 8003. Der Mensch probiert sie im Browser nebeneinander aus, mit demselben Bild und demselben Text. Gestartet wird je Worktree so:
+
+   ```powershell
+   $env:MEME_PORT = "8001"; uv run python -m meme_generator
+   ```
+
+   Die Server laufen, bis Gate 3 entschieden ist. Danach beendet der Agent sie.
 8. **🛑 Gate 3:** Der Mensch wählt eine Variante. Wahl und Grund stehen in der plan.md.
 9. **Abschluss:**
    - Die gewählte Variante in den Ticket-Branch mergen.
