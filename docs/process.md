@@ -50,6 +50,11 @@ flowchart TD
    - **Testliste**: Verhalten → Testebene (Unit, API, E2E). Jedes Akzeptanzkriterium und jeder Prüffall ist mindestens einem Test zugeordnet.
    - **Runden**: je Runde die Varianten mit ihren Vorgaben, das Ergebnis und die Entscheidung an Gate 3.
    - **Status** für den Wiedereinstieg und **Abweichungen vom Prozess**.
+
+   Für die plan.md gelten diese Regeln (siehe auch [Die plan.md pflegen](#die-planmd-pflegen)):
+   - Sie enthält nur den gültigen Stand.
+   - Jede Änderung am Vertragsteil ist ein eigener Commit nach dem Gate.
+   - Das Protokoll bleibt knapp.
 3. **🛑 Gate 1:** Der Mensch bestätigt die plan.md oder fordert Änderungen an. Danach: Commit.
 4. **Tests schreiben:** alle Tests aus der Testliste, nur gegen die Schnittstelle. Neue Tests laufen rot, und zwar aus dem richtigen Grund, nämlich weil Verhalten fehlt. Ein Tippfehler im Test zählt nicht. Der Agent zeigt eine Übersicht: Test → Akzeptanzkriterium.
 5. **🛑 Gate 2:** Der Mensch bestätigt die Tests. Danach: Commit. Dieser Commit ist die **Basis der Runde**.
@@ -110,6 +115,22 @@ flowchart TD
 - Nach Gate 2: `test(F<n>): …`
 - In den Varianten: `feat(F<n>-r<k>-<x>): …` oder `refactor(F<n>-r<k>-<x>): …`
 - Nach Gate 3: Merge der Variante, danach `docs(F<n>): README`
+- Planänderung nach erneutem Gate 1: `docs(F<n>): Plan – <was> geändert: <warum>`, zum Beispiel `docs(F3): Plan – A8 geändert: lange Wörter brechen mit Bindestrich um (Befund Runde 1)`
+
+## Die plan.md pflegen
+
+Die Varianten-Agenten lesen die plan.md als Auftrag. Überholte Informationen darin kosten Kontext und können dazu führen, dass ein Agent eine alte Fassung umsetzt. Deshalb:
+
+1. **Die plan.md enthält nur den gültigen Stand.**
+   - Wird eine Annahme, die Schnittstelle oder die Testliste geändert, wird der alte Text ersetzt.
+   - Es gibt keine durchgestrichenen oder als „ersetzt“ markierten Fassungen.
+2. **Jede Änderung am Vertragsteil (Annahmen, Schnittstelle, Testliste) ist ein eigener Commit nach dem Gate, mit Begründung.**
+   - Die Historie liegt in Git, nicht in der Datei: `git log -p docs/plans/F<n>-<slug>.md`.
+   - Im Review zeigt der Diff des Pull Requests, was sich geändert hat.
+   - Still ändern ist tabu, also ohne Gate oder vermischt mit anderen Änderungen in einem Commit.
+3. **Das Protokoll bleibt knapp.**
+   - Je Runde stehen dort nur die Varianten mit ihren Vorgaben, das Ergebnis in wenigen Zeilen, die Befunde und die Entscheidung an Gate 3.
+   - Ausführliche Vergleiche gehören in die Antwort an Gate 3 oder in den Pull Request.
 
 ## Prozess reparieren
 
